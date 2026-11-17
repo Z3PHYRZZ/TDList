@@ -34,6 +34,7 @@
   .td-row__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 18px; }
   .td-row__subtitle { color: var(--color-text-secondary); font-size: 12px; line-height: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .td-row[data-completed] .td-row__title { text-decoration: line-through; color: var(--color-text-secondary); }
+  .td-row__title { transition: color 0.2s ease; }
   .td-row__meta { flex: none; font-size: 11px; color: var(--color-text-secondary); min-width: 28px; text-align: right; }
   .td-row__due { flex: none; font-size: 11px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
   .td-row__action { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: var(--radius-inner); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
