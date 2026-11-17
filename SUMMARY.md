@@ -92,3 +92,7 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 
 ## Phase 7b — Linux AppImage CI done (2026-11-17)
 - Hardened workflow (SHA pins, fork gate, read-only token); YAML valid. No push → artifact awaits CI run.
+
+## Phase 7a FINAL — Windows artifacts (2026-11-17, HEAD af924a9)
+- Rebuilt from HEAD: NSIS setup 4,165,356 B + portable tdlist.exe 16,993,280 B.
+- Both launch (title TDList). Hashes in artifacts/README.md.

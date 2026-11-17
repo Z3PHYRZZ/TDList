@@ -5,7 +5,7 @@
 - Artifact: `src-tauri/target/release/bundle/nsis/TDList_0.1.0_x64-setup.exe`
 - NSIS installer silent install: `TDList_0.1.0_x64-setup.exe /S` → `%LOCALAPPDATA%\TDList\tdlist.exe`
 - Verified: installer exit 0, installed exe launches with window title `TDList`.
-- **Portable .exe:** not emitted by Tauri's `nsis` target (installer only). A portable build needs a separate NSIS template config; deferred, not faked.
+- **Portable .exe:** the raw release binary `src-tauri/target/release/tdlist.exe` is self-contained and runs without install. Copied to `artifacts/TDList-0.1.0-portable.exe` (16.99 MB, launches verified). Hashes in `artifacts/README.md`.
 
 ## Linux AppImage
 - Workflow: `.github/workflows/linux.yml` on `ubuntu-latest` (all actions pinned to commit SHAs; fork PRs gated; read-only token).
