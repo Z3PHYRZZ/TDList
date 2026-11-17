@@ -9,6 +9,8 @@ import {TaskEditor} from '../components/TaskEditor';
 import {AnimatedTaskList} from '../components/AnimatedTaskList';
 import {Dialog} from '@animate-ui/react/primitives/radix-ui/dialog';
 import {Fade} from '@animate-ui/react/primitives/effects/fade';
+import {Tabs, TabsList, TabsTrigger, TabsContents, TabsContent} from '@animate-ui/react/primitives/tabs';
+import {CalendarView} from './CalendarView';
 import {EmptyState} from '../components/EmptyState';
 import {Plus} from '../components/icons';
 import type {CreateTaskInput, Task, UpdateTaskInput} from '../types';
@@ -58,10 +60,23 @@ export function ListView() {
             setters[k]?.(v as never);
           })} />
         {error && <div className="td-error" role="alert">{error}</div>}
-        {loading ? <div className="td-loading">Loading…</div>
-          : visible.length === 0 ? <EmptyState onCreate={openNew} />
-          : <AnimatedTaskList tasks={visible} onToggle={toggle} onEdit={openEdit} onDelete={remove} />}
-        {view !== 'list' && <div className="td-placeholder">{view} view — coming in the extras phase</div>}
+        <Tabs value={view === 'calendar' ? 'calendar' : 'list'}
+          onValueChange={(v: string) => setView(v as View)}>
+          <TabsList className="td-tabs">
+            <TabsTrigger value="list" className="td-chip">List</TabsTrigger>
+            <TabsTrigger value="calendar" className="td-chip">Calendar</TabsTrigger>
+          </TabsList>
+          <TabsContents>
+            <TabsContent value="list">
+              {loading ? <div className="td-loading">Loading…</div>
+                : visible.length === 0 ? <EmptyState onCreate={openNew} />
+                : <AnimatedTaskList tasks={visible} onToggle={toggle} onEdit={openEdit} onDelete={remove} />}
+            </TabsContent>
+            <TabsContent value="calendar">
+              <CalendarView tasks={tasks} onReschedule={(id, dueAt) => void update(id, {due_at: dueAt})} />
+            </TabsContent>
+          </TabsContents>
+        </Tabs>
       </main>
       <Dialog.Root open={showEditor} onOpenChange={setShowEditor}>
         <Dialog.Portal>

@@ -61,3 +61,7 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - Global reduced-motion: plain rows, no ghosts, all content visible (2/2 tests).
 - Live gate: created task via UI dialog, persisted to SQLite; no overflow; themed.
 - Gates: npm test 24/24, typecheck PASS, build PASS.
+
+## Phase 5a — Calendar view done (2026-11-17)
+- animate-ui Tabs List/Calendar, Monday-first month grid, drag-to-reschedule preserving time-of-day, reduced-motion fallback.
+- Gates: npm test 29/29, typecheck PASS, build PASS.
