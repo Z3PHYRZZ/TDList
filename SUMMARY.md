@@ -85,3 +85,7 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - a11y 3/3, responsive 390/1180 no overflow, contrast 18.59:1 light / 17.22:1 dark, reduced-motion sweep.
 - Security: task_id traversal blocked (safe_id + canonical containment); Rust tests 7/7.
 - Gates: npm test 42/42, typecheck PASS, build PASS.
+
+## Phase 7a — Windows exe done (2026-11-17)
+- NSIS installer TDList_0.1.0_x64-setup.exe (4.0M) built, /S install verified, installed exe launches.
+- Portable exe deferred (nsis target emits installer only).
