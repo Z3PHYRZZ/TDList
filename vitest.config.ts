@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    exclude: ['**/node_modules/**', '**/.worktrees/**', '**/dist/**'],
     setupFiles: ['./src/test-setup.ts'],
   },
 });

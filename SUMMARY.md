@@ -43,3 +43,9 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - Gate F1: dist has only local resources (0 remote CSS/font/script); F2: body bg = rgb(241,241,241) Astryx token, Figtree loaded, root renders.
 - Checks: npm test 4/4, npm run typecheck PASS, npm run build PASS, cargo check PASS.
 - Dimensional drawing blueprint: docs/design/blueprint/task-row-sheet.html.
+
+## Phase 2 — Data layer done (2026-11-17)
+- SQLite schema (tasks/attachments/pomodoro_state + indexes), rusqlite Db with Mutex, 9 Tauri commands, typed TS repository.
+- Recurrence: UTC daily/weekly/monthly with month-end clamp.
+- Gates: npm test 12/12, typecheck PASS, cargo test 2/2 PASS.
+- Keyline icons (@keyline-icons/react 2.7.0) chosen for all UI icons.
