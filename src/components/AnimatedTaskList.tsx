@@ -1,7 +1,7 @@
 import {AnimatePresence, motion} from 'motion/react';
 import {TaskRow} from './TaskRow';
 import {useReducedMotion} from '../motion/useReducedMotion';
-import {rowVariants} from '../motion/variants';
+import {rowVariants, listVariants} from '../motion/variants';
 import type {Task} from '../types';
 
 export interface AnimatedTaskListProps {
@@ -24,22 +24,22 @@ export function AnimatedTaskList({tasks, onToggle, onEdit, onDelete}: AnimatedTa
   }
 
   return (
-    <div className="td-list">
-      <AnimatePresence initial={false}>
-      {tasks.map(t => (
-        <motion.div
-          key={t.id}
-          layout
-          variants={rowVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-          transition={{layout: {type: 'spring', stiffness: 420, damping: 36}}}
-        >
-          <TaskRow task={t} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
-        </motion.div>
-      ))}
+    <motion.ul className="td-list" variants={listVariants} initial="initial" animate="animate">
+      <AnimatePresence initial={false} mode="popLayout">
+        {tasks.map(t => (
+          <motion.li
+            key={t.id}
+            layout
+            variants={rowVariants}
+            initial="initial"
+            animate={t.completed ? 'completed' : 'animate'}
+            exit="exit"
+            transition={{layout: {type: 'spring', stiffness: 420, damping: 36}}}
+          >
+            <TaskRow task={t} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
+          </motion.li>
+        ))}
       </AnimatePresence>
-    </div>
+    </motion.ul>
   );
 }

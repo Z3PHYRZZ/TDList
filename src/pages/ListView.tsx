@@ -24,6 +24,7 @@ export function ListView() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [editing, setEditing] = useState<Task | null>(null);
   const [showEditor, setShowEditor] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const visible = applyFilters(tasks, filters.filters);
 
@@ -47,7 +48,7 @@ export function ListView() {
 
   return (
     <div className="td-app">
-      <Sidebar active={view} onChange={setView} theme={theme} onTheme={toggleTheme} />
+      <Sidebar active={view} onChange={setView} theme={theme} onTheme={toggleTheme} mobileOpen={mobileOpen} onMobileToggle={() => setMobileOpen(v => !v)} />
       <main className="td-main">
         <header className="td-topbar">
           <div><h1>Tasks</h1><span className="td-count">{tasks.filter(t => !t.completed).length} open</span></div>

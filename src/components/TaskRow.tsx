@@ -1,4 +1,7 @@
+import {AnimatePresence, motion} from 'motion/react';
 import {Check, TrashBin, Pencil} from './icons';
+import {useReducedMotion} from '../motion/useReducedMotion';
+import {spring} from '../motion/variants';
 import type {Task} from '../types';
 
 const PRIORITY_LABEL = ['None', 'Low', 'Med', 'High'];
@@ -13,6 +16,7 @@ export interface TaskRowProps {
 
 export function TaskRow({task, onToggle, onEdit, onDelete}: TaskRowProps) {
   const action = task.completed ? 'incomplete' : 'complete';
+  const reduced = useReducedMotion();
   return (
     <div className="td-row" data-completed={task.completed || undefined}>
       <label className="td-row__check">
@@ -23,10 +27,26 @@ export function TaskRow({task, onToggle, onEdit, onDelete}: TaskRowProps) {
           aria-label={`Mark ${task.title} as ${action}`}
           onChange={() => onToggle(task.id)}
         />
-        <span className="td-row__box" aria-hidden="true">{task.completed && <Check size={14} />}</span>
+        <span className="td-row__box" aria-hidden="true">
+          <AnimatePresence initial={false}>
+            {task.completed && (
+              <motion.span key="check"
+                initial={reduced ? false : {scale: 0, rotate: -30, opacity: 0}}
+                animate={{scale: 1, rotate: 0, opacity: 1}}
+                exit={reduced ? undefined : {scale: 0, rotate: 30, opacity: 0}}
+                transition={spring}>
+                <Check size={14} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </span>
       </label>
       <div className="td-row__body">
-        <span className="td-row__title">{task.title}</span>
+        <motion.span className="td-row__title"
+          animate={{opacity: task.completed ? 0.6 : 1, textDecoration: task.completed ? 'line-through' : 'none'}}
+          transition={reduced ? {duration: 0} : {duration: 0.2, ease: 'easeOut'}}>
+          {task.title}
+        </motion.span>
         <span className="td-row__subtitle">{task.notes}</span>
       </div>
       <span className="td-row__meta" aria-label={`Priority ${PRIORITY_LABEL[task.priority]}`}>

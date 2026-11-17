@@ -7,10 +7,19 @@ export const rowVariants = {
   initial: {opacity: 0, y: 8, scale: 0.98},
   animate: {opacity: 1, y: 0, scale: 1, transition: spring},
   exit: {opacity: 0, x: -24, transition: {duration: 0.16, ease: 'easeOut'}},
+  completed: {textDecoration: 'line-through', opacity: 0.6, transition: {duration: 0.2, ease: 'easeOut'}},
+  pending: {opacity: 1, transition: {duration: 0.2}},
 } as const;
 
 export const listVariants = {
+  initial: {},
   animate: {transition: {staggerChildren: 0.035}},
+} as const;
+
+export const fadeVariants = {
+  initial: {opacity: 0},
+  animate: {opacity: 1, transition: {duration: 0.2}},
+  exit: {opacity: 0, transition: {duration: 0.15}},
 } as const;
 
 export const dialogVariants = {
