@@ -55,3 +55,9 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - Hooks: useTasks (optimistic + rollback), useFilters (pure applyFilters).
 - Live Tauri gate: window renders themed empty state, DB connects (3 tables), no errors.
 - Gates: npm test 22/22, typecheck PASS, cargo test 2/2, build PASS.
+
+## Phase 4 — Motion layer done (2026-11-17)
+- animate-ui Dialog (autofocus, keyboard-opened), Fade, motion/react AnimatePresence + layout springs for rows.
+- Global reduced-motion: plain rows, no ghosts, all content visible (2/2 tests).
+- Live gate: created task via UI dialog, persisted to SQLite; no overflow; themed.
+- Gates: npm test 24/24, typecheck PASS, build PASS.

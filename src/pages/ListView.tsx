@@ -6,6 +6,9 @@ import {Sidebar, type View} from '../components/Sidebar';
 import {FilterBar} from '../components/FilterBar';
 import {TaskList} from '../components/TaskList';
 import {TaskEditor} from '../components/TaskEditor';
+import {AnimatedTaskList} from '../components/AnimatedTaskList';
+import {Dialog} from '@animate-ui/react/primitives/radix-ui/dialog';
+import {Fade} from '@animate-ui/react/primitives/effects/fade';
 import {EmptyState} from '../components/EmptyState';
 import {Plus} from '../components/icons';
 import type {CreateTaskInput, Task, UpdateTaskInput} from '../types';
@@ -57,12 +60,19 @@ export function ListView() {
         {error && <div className="td-error" role="alert">{error}</div>}
         {loading ? <div className="td-loading">Loading…</div>
           : visible.length === 0 ? <EmptyState onCreate={openNew} />
-          : <TaskList tasks={visible} onToggle={toggle} onEdit={openEdit} onDelete={remove} />}
+          : <AnimatedTaskList tasks={visible} onToggle={toggle} onEdit={openEdit} onDelete={remove} />}
         {view !== 'list' && <div className="td-placeholder">{view} view — coming in the extras phase</div>}
       </main>
-      {showEditor && <div className="td-modal" role="dialog" aria-modal="true" aria-label={editing ? 'Edit task' : 'New task'}>
-        <TaskEditor initial={editing ?? undefined} onSave={save} onCancel={() => setShowEditor(false)} />
-      </div>}
+      <Dialog.Root open={showEditor} onOpenChange={setShowEditor}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="td-overlay" />
+          <Dialog.Content className="td-dialog" aria-label={editing ? 'Edit task' : 'New task'}>
+            <Fade>
+              <TaskEditor initial={editing ?? undefined} onSave={save} onCancel={() => setShowEditor(false)} />
+            </Fade>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
