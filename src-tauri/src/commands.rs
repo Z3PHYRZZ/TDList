@@ -2,7 +2,7 @@ use crate::db::{row_to_task, Db, TaskDto, TASK_COLUMNS};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{Manager, State};
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -125,21 +125,44 @@ pub fn list_attachments(db: State<'_, Mutex<Db>>, task_id: String) -> Result<Vec
 }
 
 #[tauri::command]
-pub fn add_attachment(db: State<'_, Mutex<Db>>, task_id: String, name: String, path: String, mime: Option<String>, size: i64) -> Result<AttachmentDto, String> {
+pub fn add_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, task_id: String, name: String, source_path: String, mime: Option<String>) -> Result<AttachmentDto, String> {
     let guard = db.lock().map_err(|e| e.to_string())?;
     let conn = guard.0.lock().map_err(|e| e.to_string())?;
     let id = Uuid::new_v4().to_string();
     let now = now_ms();
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("attachments").join(&task_id);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let ext = std::path::Path::new(&name).extension().and_then(|e| e.to_str()).unwrap_or("");
+    let stored_name = if ext.is_empty() { id.clone() } else { format!("{id}.{ext}") };
+    let dest = dir.join(&stored_name);
+    std::fs::copy(&source_path, &dest).map_err(|e| e.to_string())?;
+    let size = std::fs::metadata(&dest).map_err(|e| e.to_string())?.len() as i64;
+    let rel = format!("attachments/{task_id}/{stored_name}");
     conn.execute("INSERT INTO attachments (id,task_id,name,path,mime,size,created_at) VALUES (?1,?2,?3,?4,?5,?6,?7)",
-        params![id, task_id, name, path, mime, size, now]).map_err(|e| e.to_string())?;
-    Ok(AttachmentDto { id, task_id, name, path, mime, size, created_at: now })
+        params![id, task_id, name, rel, mime, size, now]).map_err(|e| e.to_string())?;
+    Ok(AttachmentDto { id, task_id, name, path: rel, mime, size, created_at: now })
 }
 
 #[tauri::command]
-pub fn remove_attachment(db: State<'_, Mutex<Db>>, id: String) -> Result<(), String> {
+pub fn open_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, id: String) -> Result<String, String> {
     let guard = db.lock().map_err(|e| e.to_string())?;
     let conn = guard.0.lock().map_err(|e| e.to_string())?;
+    let rel: String = conn.query_row("SELECT path FROM attachments WHERE id=?1", params![id], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
+    let full = app.path().app_data_dir().map_err(|e| e.to_string())?.join(&rel);
+    if !full.exists() { return Err("attachment file missing".into()); }
+    full.to_str().map(|s| s.to_string()).ok_or_else(|| "invalid path".into())
+}
+
+#[tauri::command]
+pub fn remove_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, id: String) -> Result<(), String> {
+    let guard = db.lock().map_err(|e| e.to_string())?;
+    let conn = guard.0.lock().map_err(|e| e.to_string())?;
+    let rel: String = conn.query_row("SELECT path FROM attachments WHERE id=?1", params![id], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
     conn.execute("DELETE FROM attachments WHERE id=?1", params![id]).map_err(|e| e.to_string())?;
+    let full = app.path().app_data_dir().map_err(|e| e.to_string())?.join(rel);
+    if full.exists() { let _ = std::fs::remove_file(full); }
     Ok(())
 }
 
@@ -169,4 +192,52 @@ pub fn save_pomodoro(db: State<'_, Mutex<Db>>, task_id: String, phase: String, r
     conn.execute("INSERT INTO pomodoro_state (task_id,phase,remaining_ms,updated_at) VALUES (?1,?2,?3,?4) ON CONFLICT(task_id) DO UPDATE SET phase=excluded.phase, remaining_ms=excluded.remaining_ms, updated_at=excluded.updated_at",
         params![task_id, phase, remaining_ms, now]).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+
+/// Pure file operations for attachments, kept separate from Tauri state for testing.
+mod attachment_files {
+    use std::path::{Path, PathBuf};
+
+    pub fn stored_name(id: &str, name: &str) -> String {
+        let ext = Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("");
+        if ext.is_empty() { id.to_string() } else { format!("{id}.{ext}") }
+    }
+
+    pub fn copy_into(base: &Path, task_id: &str, source: &Path, id: &str, name: &str) -> std::io::Result<(PathBuf, String, i64)> {
+        let dir = base.join("attachments").join(task_id);
+        std::fs::create_dir_all(&dir)?;
+        let stored = stored_name(id, name);
+        let dest = dir.join(&stored);
+        std::fs::copy(source, &dest)?;
+        let size = std::fs::metadata(&dest)?.len() as i64;
+        let rel = format!("attachments/{task_id}/{stored}");
+        Ok((dest, rel, size))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn copy_and_remove_round_trip() {
+            let base = std::env::temp_dir().join(format!("tdlist-att-test-{}", std::process::id()));
+            let src = base.join("source.txt");
+            std::fs::create_dir_all(&base).unwrap();
+            std::fs::write(&src, b"hello attachment").unwrap();
+            let (dest, rel, size) = copy_into(&base, "t1", &src, "a1", "note.txt").unwrap();
+            assert_eq!(rel, "attachments/t1/a1.txt");
+            assert_eq!(size, 16);
+            assert_eq!(std::fs::read(&dest).unwrap(), b"hello attachment");
+            std::fs::remove_file(&dest).unwrap();
+            assert!(!dest.exists());
+            let _ = std::fs::remove_dir_all(&base);
+        }
+
+        #[test]
+        fn stored_name_keeps_extension() {
+            assert_eq!(stored_name("a1", "photo.PNG"), "a1.PNG");
+            assert_eq!(stored_name("a1", "noext"), "a1");
+        }
+    }
 }

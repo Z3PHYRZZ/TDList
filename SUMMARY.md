@@ -69,3 +69,9 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 ## Phase 5b — Pomodoro done (2026-11-17)
 - 25/5 phases, persisted per-task state, animated ring (round-cap arc), reduced-motion static.
 - Gates: npm test 36/36, typecheck PASS, build PASS.
+
+## Phase 5c — Attachments done (2026-11-17)
+- Local file copy into app-data/attachments/<task>/<id>.<ext>, open + remove (file+row), dialog/fs/shell plugins + scoped capabilities.
+- Fixed snake_case command arg binding bug found by parallel research (camelCase silently failed).
+- Gates: npm test 39/39, cargo test 4/4, typecheck PASS, build PASS.
+- Live native file-picker flow not automated; manual check remains for Manuel.

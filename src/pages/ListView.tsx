@@ -12,6 +12,7 @@ import {Fade} from '@animate-ui/react/primitives/effects/fade';
 import {Tabs, TabsList, TabsTrigger, TabsContents, TabsContent} from '@animate-ui/react/primitives/tabs';
 import {CalendarView} from './CalendarView';
 import {PomodoroTimer} from '../components/PomodoroTimer';
+import {AttachmentList} from '../components/AttachmentList';
 import {EmptyState} from '../components/EmptyState';
 import {Plus} from '../components/icons';
 import type {CreateTaskInput, Task, UpdateTaskInput} from '../types';
@@ -64,7 +65,10 @@ export function ListView() {
         {view === 'pomodoro' && (tasks[0]
           ? <PomodoroTimer task={tasks[0]} />
           : <EmptyState onCreate={openNew} />)}
-        {view !== 'pomodoro' && <Tabs value={view === 'calendar' ? 'calendar' : 'list'}
+        {view === 'attachments' && (tasks[0]
+          ? <AttachmentList taskId={tasks[0].id} />
+          : <EmptyState onCreate={openNew} />)}
+        {view !== 'pomodoro' && view !== 'attachments' && <Tabs value={view === 'calendar' ? 'calendar' : 'list'}
           onValueChange={(v: string) => setView(v as View)}>
           <TabsList className="td-tabs">
             <TabsTrigger value="list" className="td-chip">List</TabsTrigger>

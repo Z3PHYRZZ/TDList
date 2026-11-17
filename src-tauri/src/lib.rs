@@ -15,6 +15,9 @@ pub const MIGRATIONS: fn() -> Vec<Migration> = || {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_sql::Builder::default().add_migrations("sqlite:tdlist.db", MIGRATIONS()).build())
         .setup(|app| {
             db::init(app.handle())?;
@@ -30,6 +33,7 @@ pub fn run() {
             commands::remove_attachment,
             commands::get_pomodoro,
             commands::save_pomodoro,
+            commands::open_attachment,
         ])
         .run(tauri::generate_context!())
         .expect("error while running TDList");

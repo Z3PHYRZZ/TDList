@@ -60,20 +60,23 @@ export const taskRepo: Repository = {
     await call<void>('delete_task', {id});
   },
   async listAttachments(taskId: string) {
-    return call<Attachment[]>('list_attachments', {taskId});
+    return call<Attachment[]>('list_attachments', {task_id: taskId});
   },
   async addAttachment(input) {
     return call<Attachment>('add_attachment', {
-      taskId: input.task_id, name: input.name, path: input.path, mime: input.mime, size: input.size,
+      task_id: input.task_id, name: input.name, source_path: input.source_path, mime: input.mime,
     });
+  },
+  async openAttachment(id: string) {
+    return call<string>('open_attachment', {id});
   },
   async removeAttachment(id: string) {
     await call<void>('remove_attachment', {id});
   },
   async getPomodoro(taskId: string) {
-    return call<PomodoroState | null>('get_pomodoro', {taskId});
+    return call<PomodoroState | null>('get_pomodoro', {task_id: taskId});
   },
   async savePomodoro(taskId: string, phase: 'focus' | 'break', remainingMs: number) {
-    await call<void>('save_pomodoro', {taskId, phase, remainingMs});
+    await call<void>('save_pomodoro', {task_id: taskId, phase, remaining_ms: remainingMs});
   },
 };
