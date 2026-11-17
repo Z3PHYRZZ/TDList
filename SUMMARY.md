@@ -99,3 +99,6 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 
 ## Windows artifacts refreshed from HEAD a622fc8 (full motion build)
 - setup 4,163,481 B sha 91630105...; portable 16,993,792 B sha 4B3086B1...; both launch TDList.
+
+## Windows artifacts refreshed (theme+margin fix)
+- setup 4,162,318 B sha EC429AE9...; portable 16,995,328 B sha 3B89B7E5...; both launch TDList.
