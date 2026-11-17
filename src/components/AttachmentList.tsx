@@ -2,7 +2,6 @@ import {motion, AnimatePresence} from 'motion/react';
 import {useAttachments} from '../hooks/useAttachments';
 import {useReducedMotion} from '../motion/useReducedMotion';
 import {taskRepo} from '../data/taskRepo';
-import {open as openDialog} from '@tauri-apps/plugin-dialog';
 import {open as openPath} from '@tauri-apps/plugin-shell';
 import {Paperclip, Plus, X} from './icons';
 
@@ -17,10 +16,8 @@ export function AttachmentList({taskId}: {taskId: string}) {
   const reduced = useReducedMotion();
 
   const attach = async () => {
-    const picked = await openDialog({multiple: false, directory: false});
-    if (!picked || typeof picked !== 'string') return;
-    const name = picked.split(/[\\/]/).pop() ?? 'file';
-    await add({name, source_path: picked, mime: null});
+    // Rust owns the native file picker; no filesystem path crosses the webview boundary.
+    await add({mime: null});
   };
 
   const open = async (id: string) => {

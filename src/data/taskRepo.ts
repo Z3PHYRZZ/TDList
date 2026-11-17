@@ -64,7 +64,7 @@ export const taskRepo: Repository = {
   },
   async addAttachment(input) {
     return call<Attachment>('add_attachment', {
-      task_id: input.task_id, name: input.name, source_path: input.source_path, mime: input.mime,
+      task_id: input.task_id, mime: input.mime,
     });
   },
   async openAttachment(id: string) {

@@ -4453,6 +4453,7 @@ dependencies = [
  "tauri-plugin-fs",
  "tauri-plugin-shell",
  "tauri-plugin-sql",
+ "tokio",
  "uuid",
 ]
 

@@ -17,7 +17,7 @@ export function useAttachments(taskId: string, repo: Repository) {
 
   useEffect(() => { void reload(); }, [reload]);
 
-  const add = async (input: {name: string; source_path: string; mime: string | null}) => {
+  const add = async (input: {mime: string | null}) => {
     await repo.addAttachment({task_id: taskId, ...input});
     await reload();
   };

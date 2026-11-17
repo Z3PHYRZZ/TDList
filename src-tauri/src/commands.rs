@@ -3,6 +3,7 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -144,22 +145,31 @@ pub fn list_attachments(db: State<'_, Mutex<Db>>, task_id: String) -> Result<Vec
 }
 
 #[tauri::command]
-pub fn add_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, task_id: String, name: String, source_path: String, mime: Option<String>) -> Result<AttachmentDto, String> {
-    let guard = db.lock().map_err(|e| e.to_string())?;
-    let conn = guard.0.lock().map_err(|e| e.to_string())?;
+pub async fn add_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, task_id: String, mime: Option<String>) -> Result<Option<AttachmentDto>, String> {
+    // The webview never supplies a path: Rust owns the picker, so a compromised
+    // renderer cannot copy an arbitrary local file into app-data.
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    app.dialog().file().pick_file(move |picked| {
+        let _ = tx.send(picked);
+    });
+    let picked = rx.await.map_err(|e| e.to_string())?;
+    let source = match picked {
+        Some(p) => p.as_path().ok_or_else(|| "unresolvable path".to_string())?.to_path_buf(),
+        None => return Ok(None),
+    };
+    if !source.is_file() { return Err("selected path is not a file".into()); }
+    let name = source.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
     let id = Uuid::new_v4().to_string();
     let now = now_ms();
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("attachments").join(&task_id);
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let ext = std::path::Path::new(&name).extension().and_then(|e| e.to_str()).unwrap_or("");
-    let stored_name = if ext.is_empty() { id.clone() } else { format!("{id}.{ext}") };
-    let dest = dir.join(&stored_name);
-    std::fs::copy(&source_path, &dest).map_err(|e| e.to_string())?;
-    let size = std::fs::metadata(&dest).map_err(|e| e.to_string())?.len() as i64;
-    let rel = format!("attachments/{task_id}/{stored_name}");
+    let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let (dest, rel, size) = self::attachment_files::copy_into(&base, &task_id, &source, &id, &name)
+        .map_err(|e| e.to_string())?;
+    let _ = dest;
+    let guard = db.lock().map_err(|e| e.to_string())?;
+    let conn = guard.0.lock().map_err(|e| e.to_string())?;
     conn.execute("INSERT INTO attachments (id,task_id,name,path,mime,size,created_at) VALUES (?1,?2,?3,?4,?5,?6,?7)",
         params![id, task_id, name, rel, mime, size, now]).map_err(|e| e.to_string())?;
-    Ok(AttachmentDto { id, task_id, name, path: rel, mime, size, created_at: now })
+    Ok(Some(AttachmentDto { id, task_id, name, path: rel, mime, size, created_at: now }))
 }
 
 #[tauri::command]
@@ -168,9 +178,13 @@ pub fn open_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, id: Stri
     let conn = guard.0.lock().map_err(|e| e.to_string())?;
     let rel: String = conn.query_row("SELECT path FROM attachments WHERE id=?1", params![id], |r| r.get(0))
         .map_err(|e| e.to_string())?;
-    let full = app.path().app_data_dir().map_err(|e| e.to_string())?.join(&rel);
-    if !full.exists() { return Err("attachment file missing".into()); }
-    full.to_str().map(|s| s.to_string()).ok_or_else(|| "invalid path".into())
+    let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let full = base.join(&rel);
+    // Defense in depth: never open outside app-data even if the DB row was tampered with.
+    let canonical_base = std::fs::canonicalize(&base).map_err(|e| e.to_string())?;
+    let canonical_full = std::fs::canonicalize(&full).map_err(|_| "attachment file missing".to_string())?;
+    if !canonical_full.starts_with(&canonical_base) { return Err("attachment path outside app data".into()); }
+    canonical_full.to_str().map(|s| s.to_string()).ok_or_else(|| "invalid path".into())
 }
 
 #[tauri::command]

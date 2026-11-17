@@ -14,10 +14,7 @@
       "identifier": "fs:allow-read-file",
       "allow": [
         {
-          "path": "$APPDATA/*"
-        },
-        {
-          "path": "$APPDATA/**/*"
+          "path": "$APPDATA/attachments/**"
         }
       ]
     },

@@ -41,10 +41,10 @@ describe('useAttachments', () => {
     const {result} = renderHook(() => useAttachments('t1', repo));
     await act(async () => {});
     await act(async () => {
-      await result.current.add({name: 'note.txt', source_path: 'C:/tmp/note.txt', mime: 'text/plain'});
+      await result.current.add({mime: 'text/plain'});
     });
     expect(repo.addAttachment).toHaveBeenCalledWith(expect.objectContaining({
-      task_id: 't1', name: 'note.txt', source_path: 'C:/tmp/note.txt',
+      task_id: 't1', mime: 'text/plain',
     }));
   });
 });
