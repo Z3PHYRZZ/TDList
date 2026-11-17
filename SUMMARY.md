@@ -49,3 +49,9 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - Recurrence: UTC daily/weekly/monthly with month-end clamp.
 - Gates: npm test 12/12, typecheck PASS, cargo test 2/2 PASS.
 - Keyline icons (@keyline-icons/react 2.7.0) chosen for all UI icons.
+
+## Phase 3 — Core UI done (2026-11-17)
+- Astryx-token shell: sidebar, filters, task rows, editor, empty state; keyline icons throughout.
+- Hooks: useTasks (optimistic + rollback), useFilters (pure applyFilters).
+- Live Tauri gate: window renders themed empty state, DB connects (3 tables), no errors.
+- Gates: npm test 22/22, typecheck PASS, cargo test 2/2, build PASS.

@@ -1,4 +1,6 @@
-use rusqlite::{params as sqlparams, Connection};
+use rusqlite::Connection;
+#[cfg(test)]
+use rusqlite::params as sqlparams;
 use std::sync::Mutex;
 use tauri::Manager;
 
@@ -34,7 +36,7 @@ pub fn init(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&dir)?;
     let db = Db::open(dir.join("tdlist.db").to_str().unwrap())?;
-    app.manage(db);
+    app.manage(Mutex::new(db));
     Ok(())
 }
 

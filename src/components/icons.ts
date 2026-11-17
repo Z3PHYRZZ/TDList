@@ -1,0 +1,26 @@
+// All UI icons come from @keyline-icons/react (MIT, keylineicons.com).
+// Re-export verified names under semantic aliases used across TDList.
+export {
+  Check,
+  Bin as TrashBin,
+  SquarePen as Pencil,
+  Plus,
+  Search,
+  CalendarDays,
+  Clock,
+  Sun,
+  Moon,
+  List,
+  Folder,
+  Tag,
+  Timer,
+  Paperclip,
+  Bell,
+  X,
+  Menu,
+  SlidersHorizontal,
+  ArrowUpDown,
+  RotateCcw,
+  Pause,
+  Play,
+} from '@keyline-icons/react';
