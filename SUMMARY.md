@@ -75,3 +75,8 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - Fixed snake_case command arg binding bug found by parallel research (camelCase silently failed).
 - Gates: npm test 39/39, cargo test 4/4, typecheck PASS, build PASS.
 - Live native file-picker flow not automated; manual check remains for Manuel.
+
+## Phase 5d — Widget bridge done (2026-11-17)
+- Honest feasibility doc: Android Glance native widget possible; desktop OS widgets impossible from WebView (tray quick-view instead).
+- today_tasks.json snapshot bridge with atomic write, refreshed on task mutations (best-effort). Rust tests 6/6.
+- Gates: npm test 39/39, cargo test 6/6, typecheck PASS.

@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import type {Repository} from '../data/repository';
+import {invoke} from '@tauri-apps/api/core';
 import type {CreateTaskInput, Task, UpdateTaskInput} from '../types';
 
 export function useTasks(repo: Repository) {
@@ -26,6 +27,7 @@ export function useTasks(repo: Repository) {
     if (optimistic) setTasks(optimistic(before));
     try {
       await fn();
+      await invoke('refresh_widgets').catch(() => {}); // best-effort: widget bridge must not break tasks
       await reload();
     } catch (e) {
       setTasks(before); // rollback

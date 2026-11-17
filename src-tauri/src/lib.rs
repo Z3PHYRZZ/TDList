@@ -1,5 +1,6 @@
 mod commands;
 mod db;
+mod widget;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -34,6 +35,7 @@ pub fn run() {
             commands::get_pomodoro,
             commands::save_pomodoro,
             commands::open_attachment,
+            commands::refresh_widgets,
         ])
         .run(tauri::generate_context!())
         .expect("error while running TDList");

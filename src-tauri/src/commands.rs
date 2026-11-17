@@ -41,6 +41,24 @@ fn now_ms() -> i64 {
         .duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64
 }
 
+/// Refresh the snapshot native widgets read. Best-effort: a widget failing
+/// must never fail the underlying task mutation.
+fn refresh_widget_snapshot(app: &tauri::AppHandle, conn: &rusqlite::Connection) {
+    if let Ok(dir) = app.path().app_data_dir() {
+        let rows = conn.prepare(&format!(
+            "SELECT id,title,due_at,priority,completed FROM tasks WHERE completed=0 AND (due_at IS NULL OR due_at >= strftime('%s','now','localtime')*1000) ORDER BY due_at LIMIT 50"
+        ));
+        if let Ok(mut stmt) = rows {
+            if let Ok(mapped) = stmt.query_map([], |r| Ok(crate::widget::WidgetTask {
+                id: r.get(0)?, title: r.get(1)?, due_at: r.get(2)?, priority: r.get(3)?, completed: r.get::<_, i32>(4)? == 1,
+            })) {
+                let list: Vec<_> = mapped.filter_map(|r| r.ok()).collect();
+                let _ = crate::widget::write_snapshot(&dir, &list, now_ms());
+            }
+        }
+    }
+}
+
 #[tauri::command]
 pub fn list_tasks(db: State<'_, Mutex<Db>>) -> Result<Vec<TaskDto>, String> {
     let conn = db.lock().map_err(|e| e.to_string())?;
@@ -52,7 +70,7 @@ pub fn list_tasks(db: State<'_, Mutex<Db>>) -> Result<Vec<TaskDto>, String> {
 }
 
 #[tauri::command]
-pub fn create_task(db: State<'_, Mutex<Db>>, title: String, notes: String, due_at: Option<i64>, priority: i32, tags: Vec<String>, recurrence: Option<String>) -> Result<TaskDto, String> {
+pub fn create_task(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, title: String, notes: String, due_at: Option<i64>, priority: i32, tags: Vec<String>, recurrence: Option<String>) -> Result<TaskDto, String> {
     let guard = db.lock().map_err(|e| e.to_string())?;
     let conn = guard.0.lock().map_err(|e| e.to_string())?;
     let now = now_ms();
@@ -63,6 +81,7 @@ pub fn create_task(db: State<'_, Mutex<Db>>, title: String, notes: String, due_a
         &format!("INSERT INTO tasks ({TASK_COLUMNS}) VALUES (?1,?2,?3,?4,?5,?6,0,NULL,?7,?8,?9,?9)"),
         params![id, title, notes, due_at, priority, tags_json, recurrence, order, now],
     ).map_err(|e| e.to_string())?;
+    refresh_widget_snapshot(&app, &conn);
     let mut stmt = conn.prepare(&format!("SELECT {TASK_COLUMNS} FROM tasks WHERE id=?1")).map_err(|e| e.to_string())?;
     stmt.query_row([&id], row_to_task).map_err(|e| e.to_string())
 }
@@ -240,4 +259,12 @@ mod attachment_files {
             assert_eq!(stored_name("a1", "noext"), "a1");
         }
     }
+}
+
+#[tauri::command]
+pub fn refresh_widgets(app: tauri::AppHandle, db: State<'_, Mutex<Db>>) -> Result<(), String> {
+    let guard = db.lock().map_err(|e| e.to_string())?;
+    let conn = guard.0.lock().map_err(|e| e.to_string())?;
+    refresh_widget_snapshot(&app, &conn);
+    Ok(())
 }
