@@ -91,6 +91,15 @@
   .td-cal__task { padding: 4px 6px; border-radius: var(--radius-inner); background: var(--color-background-muted); font-size: 11px; line-height: 14px; cursor: grab; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .td-cal__task[data-completed] { text-decoration: line-through; opacity: .6; }
 
+  /* Pomodoro */
+  .td-pomo { display: grid; justify-items: center; gap: 16px; padding: 32px 16px; }
+  .td-pomo__ring { position: relative; width: 128px; height: 128px; }
+  .td-pomo__track { fill: none; stroke: var(--color-border); stroke-width: 8; }
+  .td-pomo__arc { fill: none; stroke: var(--color-info); stroke-width: 8; transform: rotate(-90deg); transform-origin: 64px 64px; }
+  .td-pomo__time { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; text-box: trim-both cap alphabetic; }
+  .td-pomo__phase { color: var(--color-text-secondary); font-size: 13px; }
+  .td-pomo__controls { display: flex; gap: 10px; }
+
   @media (max-width: 720px) {
     .td-sidebar { width: 60px; padding: 12px 6px; }
     .td-brand, .td-nav-item span { display: none; }

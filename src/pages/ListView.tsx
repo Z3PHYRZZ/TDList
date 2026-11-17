@@ -11,6 +11,7 @@ import {Dialog} from '@animate-ui/react/primitives/radix-ui/dialog';
 import {Fade} from '@animate-ui/react/primitives/effects/fade';
 import {Tabs, TabsList, TabsTrigger, TabsContents, TabsContent} from '@animate-ui/react/primitives/tabs';
 import {CalendarView} from './CalendarView';
+import {PomodoroTimer} from '../components/PomodoroTimer';
 import {EmptyState} from '../components/EmptyState';
 import {Plus} from '../components/icons';
 import type {CreateTaskInput, Task, UpdateTaskInput} from '../types';
@@ -60,7 +61,10 @@ export function ListView() {
             setters[k]?.(v as never);
           })} />
         {error && <div className="td-error" role="alert">{error}</div>}
-        <Tabs value={view === 'calendar' ? 'calendar' : 'list'}
+        {view === 'pomodoro' && (tasks[0]
+          ? <PomodoroTimer task={tasks[0]} />
+          : <EmptyState onCreate={openNew} />)}
+        {view !== 'pomodoro' && <Tabs value={view === 'calendar' ? 'calendar' : 'list'}
           onValueChange={(v: string) => setView(v as View)}>
           <TabsList className="td-tabs">
             <TabsTrigger value="list" className="td-chip">List</TabsTrigger>
@@ -76,7 +80,7 @@ export function ListView() {
               <CalendarView tasks={tasks} onReschedule={(id, dueAt) => void update(id, {due_at: dueAt})} />
             </TabsContent>
           </TabsContents>
-        </Tabs>
+        </Tabs>}
       </main>
       <Dialog.Root open={showEditor} onOpenChange={setShowEditor}>
         <Dialog.Portal>

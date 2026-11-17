@@ -65,3 +65,7 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 ## Phase 5a — Calendar view done (2026-11-17)
 - animate-ui Tabs List/Calendar, Monday-first month grid, drag-to-reschedule preserving time-of-day, reduced-motion fallback.
 - Gates: npm test 29/29, typecheck PASS, build PASS.
+
+## Phase 5b — Pomodoro done (2026-11-17)
+- 25/5 phases, persisted per-task state, animated ring (round-cap arc), reduced-motion static.
+- Gates: npm test 36/36, typecheck PASS, build PASS.
