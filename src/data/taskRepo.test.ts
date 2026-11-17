@@ -12,7 +12,10 @@ const ROW = {
 };
 
 describe('taskRepo', () => {
-  beforeEach(() => mocked.mockReset());
+  beforeEach(() => {
+    mocked.mockReset();
+    (window as unknown as {__TAURI_INTERNALS__?: object}).__TAURI_INTERNALS__ = {};
+  });
 
   it('listTasks invokes list_tasks and maps rows to Task objects', async () => {
     mocked.mockResolvedValue([ROW]);

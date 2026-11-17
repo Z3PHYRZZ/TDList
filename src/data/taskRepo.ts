@@ -1,4 +1,3 @@
-import {invoke} from '@tauri-apps/api/core';
 import {RepositoryError} from '../types';
 import type {
   Attachment, CreateTaskInput, PomodoroState, Task, TaskRow, UpdateTaskInput,
@@ -26,7 +25,12 @@ function mapTask(row: TaskRow): Task {
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   try {
-    return args ? await invoke<T>(command, args) : await invoke<T>(command);
+    const api = await import('@tauri-apps/api/core');
+    const invokeFn = api.invoke ?? (api as unknown as {default?: {invoke?: typeof api.invoke}}).default?.invoke;
+    if (typeof invokeFn !== 'function' || !(window as unknown as {__TAURI_INTERNALS__?: unknown}).__TAURI_INTERNALS__) {
+      throw new Error('Tauri runtime unavailable');
+    }
+    return args ? await invokeFn<T>(command, args) : await invokeFn<T>(command);
   } catch (error) {
     // Typed error with the original message — callers see the real failure, never a silent empty result.
     const message = error instanceof Error ? error.message : String(error);

@@ -1,0 +1,10 @@
+import { chromium } from 'file:///C:/Users/Dodot/.agents/skills/stageshow/node_modules/playwright-core/index.mjs';
+const b=await chromium.launch({channel:'chrome',headless:true});
+const p=await b.newPage({viewport:{width:1180,height:760}});
+const errs=[]; p.on('pageerror',e=>errs.push(String(e))); p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+await p.goto('http://localhost:1420/?fresh=2',{waitUntil:'domcontentloaded',timeout:20000});
+await p.waitForTimeout(3000);
+console.log('ERRORS', JSON.stringify(errs));
+const html=await p.evaluate(()=>document.body.innerHTML);
+console.log('HAS_ERROR_TEXT', html.includes('cannot read properties') || html.includes('Cannot read properties'));
+await b.close();

@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useThemeMode} from '../App';
 import {taskRepo} from '../data/taskRepo';
 import {useTasks} from '../hooks/useTasks';
 import {applyFilters, useFilters} from '../hooks/useFilters';
@@ -21,18 +22,12 @@ export function ListView() {
   const {tasks, loading, error, create, update, remove, toggle} = useTasks(taskRepo);
   const filters = useFilters();
   const [view, setView] = useState<View>('list');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const {mode: theme, toggle: toggleTheme} = useThemeMode();
   const [editing, setEditing] = useState<Task | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const visible = applyFilters(tasks, filters.filters);
-
-  const toggleTheme = () => {
-    const next = theme === 'light' ? 'dark' : 'light';
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-  };
 
   const openNew = () => { setEditing(null); setShowEditor(true); };
   const openEdit = (t: Task) => { setEditing(t); setShowEditor(true); };

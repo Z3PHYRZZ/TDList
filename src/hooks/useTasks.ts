@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
 import type {Repository} from '../data/repository';
-import {invoke} from '@tauri-apps/api/core';
 import type {CreateTaskInput, Task, UpdateTaskInput} from '../types';
 
 export function useTasks(repo: Repository) {
@@ -14,7 +13,9 @@ export function useTasks(repo: Repository) {
       setTasks(await repo.listTasks());
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      // Outside Tauri (e.g. browser preview) there is no database — treat as empty, not an error.
+      const message = e instanceof Error ? e.message : String(e);
+      if (!message.includes('Tauri runtime unavailable')) setError(message);
     } finally {
       setLoading(false);
     }
@@ -27,7 +28,11 @@ export function useTasks(repo: Repository) {
     if (optimistic) setTasks(optimistic(before));
     try {
       await fn();
-      await invoke('refresh_widgets').catch(() => {}); // best-effort: widget bridge must not break tasks
+      // Best-effort widget refresh: skip entirely outside the Tauri runtime.
+      try {
+        const core = await import('@tauri-apps/api/core');
+        if (typeof core.invoke === 'function') await core.invoke('refresh_widgets');
+      } catch { /* widget bridge unavailable — tasks still work */ }
       await reload();
     } catch (e) {
       setTasks(before); // rollback
