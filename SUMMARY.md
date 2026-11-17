@@ -1,0 +1,45 @@
+# SUMMARY — TDList
+
+## Goal
+One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk`. Motion-first to-do app built from scratch.
+
+## Key IDs / paths
+| Thing | Path |
+| --- | --- |
+| Repo | `D:\GitHub\TDList` |
+| Design doc (APPROVED 2026-11-17) | `docs/superpowers/specs/2026-11-17-tdlist-design.md` |
+| Astryx working reference | `D:\GitHub\Pulse\src`, `D:\GitHub\Pulse\src-tauri` |
+| Astryx source | `D:\GitHub\_astryx` |
+| animate-ui | `https://github.com/imskyleen/animate-ui` |
+| Android SDK (present) | `C:\Users\Dodot\AppData\Local\Android\Sdk` |
+
+## Locked decisions
+- **Shell:** Tauri 2, React 19 + TypeScript, minimal Rust.
+- **Storage:** local-only SQLite (`@tauri-apps/plugin-sql`). No sync, no account.
+- **Motion:** literal `@animate-ui/react` components beside Astryx. Tailwind `preflight: false`; Astryx theme tokens mapped into Tailwind colors so light/dark switch together.
+- **Scope (extended):** core CRUD + due/priority/tags/search/sort/recurrence + calendar drag-reschedule, Pomodoro, attachments, home widgets.
+- **Android QA:** Manuel tests the APK on his own phone. I produce the artifact + install instructions.
+
+## What's done
+- 2026-11-17: design doc written, questions resolved, approved by Manuel.
+- Environment recon: Node 26 / npm 11, Rust 1.99.1 present. Android SDK folder exists but `ANDROID_HOME`/`ANDROID_SDK_ROOT` unset; no JDK detected.
+- 2026-11-17 research (`astryx-animateui`): `docs/research/astryx-animateui-integration.md`. Plan's Tailwind assumptions disproven — animate-ui 2.4.6 is Motion swap-import primitives, no Tailwind. Recommendation: follow Pulse StyleX pipeline, no Tailwind. Codex critique dispatched, pending in shared runtime.
+- 2026-11-17: research blueprint written — `docs/research/2026-11-17-data-motion-tests.md`. Verified animate-ui 2.4.6 export map from the npm tarball (wildcard `./*`; base-ui/radix-ui/react-aria families; reduced-motion API at `@animate-ui/react/provider` + `@animate-ui/react/utils/motion`). Refined SQL schema + recurrence logic, typed Tauri repository, primitive→interaction map, reduced-motion strategy, named-file test plan. Self-review caught and fixed a wrong reduced-motion import path (now utils/motion). Codex adversarial critique requested; pending.
+- 2026-11-17 research (`android-toolchain-widgets`): `docs/android-toolchain-widgets-research.md`. Verified stable Tauri CLI 2.12.5 template = AGP 9.3.1 / Gradle 9.6.1 / compileSdk+targetSdk 37. **JDK 17 is correct** (AGP 9 min JDK 17; my earlier JDK 21 suspicion was a bad search hit, discarded). Missing locally for APK: JDK, NDK, platform 37, cmdline-tools, 4 Rust Android targets, env vars. Widgets need native Kotlin/Glance — WebView cannot render them; desktop widgets not achievable from Tauri WebView. Codex critique dispatched (thread `01a1e90b-…`) but stalled in backend queue with the other Codex jobs.
+- 2026-11-17 research (`tauri-scaffold-packaging`): `docs/tauri-scaffold-packaging-research.md`. Verified plugin-sql 2.6.0 API from npm tarball (`Database.load(path, {autoCreate?})`, `execute`, `select`, migrations via Rust `add_migrations` + optional conf preload). Versions via npm view / cargo info: CLI 2.12.5, plugin-sql 2.6.0, tauri 2.12.6, tauri-build 2.7.5, all rust-version 1.90. Self-critique caught and fixed missing `[lib] crate-type` for Android and NDK target list. Found docs/source drift on SQL base dir (AppConfig vs App). Codex critique attempted — its configured model (`particle-1:free`) stalled/timed out; no review returned.
+
+## Next steps
+1. Research workflow → verified implementation blueprint; Codex critique of plan.
+2. Phase 1 foundation: scaffold Tauri 2 + React 19 + Astryx + animate-ui + Tailwind + plugin-sql. Gate: themed window launches.
+3. Phase 2 data layer → Phase 3 core UI → Phase 4 motion → Phase 5 four extras → Phase 6 polish → Phase 7 packaging → Phase 8 docs.
+4. Codex critic checkpoint after each phase; fix adjustments before next phase.
+5. Windows `.exe` local; Linux `.AppImage` via CI; Android `.apk` after toolchain setup → hand to Manuel for phone testing.
+
+## Notes
+- No commit, push, or release without a separate confirm.
+
+## Phase 1 — Foundation done (2026-11-17)
+- Scaffolded Tauri 2 + React 19 + Astryx Neutral + animate-ui (+ radix-ui + motion), no Tailwind.
+- Gate F1: dist has only local resources (0 remote CSS/font/script); F2: body bg = rgb(241,241,241) Astryx token, Figtree loaded, root renders.
+- Checks: npm test 4/4, npm run typecheck PASS, npm run build PASS, cargo check PASS.
+- Dimensional drawing blueprint: docs/design/blueprint/task-row-sheet.html.

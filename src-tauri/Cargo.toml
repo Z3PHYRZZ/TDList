@@ -1,0 +1,21 @@
+[package]
+name = "tdlist"
+version = "0.1.0"
+description = "TDList — a motion-first to-do app"
+authors = ["TDList"]
+edition = "2021"
+rust-version = "1.90"
+
+[lib]
+name = "tdlist_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-sql = { version = "2", features = ["sqlite"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# superpowers scratch
+.superpowers/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.local
+.vscode/
+.idea/
+
+# logs
+*.log
+npm-debug.log*
+
+# env / secrets
+.env
+.env.*
+!.env.example
+.worktrees/

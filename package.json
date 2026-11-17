@@ -1,0 +1,42 @@
+{
+  "name": "tdlist",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 1420 --strictPort",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@animate-ui/react": "2.4.6",
+    "@astryxdesign/core": "0.7.16",
+    "@astryxdesign/theme-neutral": "0.7.16",
+    "@keyline-icons/react": "^2.7.0",
+    "@stylexjs/stylex": "0.19.0",
+    "@tauri-apps/api": "2.12.5",
+    "@tauri-apps/plugin-sql": "2.6.0",
+    "motion": "14.14.0",
+    "radix-ui": "1.8.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@astryxdesign/build": "0.7.16",
+    "@astryxdesign/cli": "0.7.16",
+    "@stylexjs/babel-plugin": "^0.19.0",
+    "@stylexjs/unplugin": "^0.19.0",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.0",
+    "@types/node": "22.18.11",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "@vitejs/plugin-react": "6.0.0",
+    "jsdom": "27.0.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "4.1.12"
+  }
+}

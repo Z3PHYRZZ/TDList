@@ -1,0 +1,38 @@
+@layer reset, astryx-base, astryx-theme, product;
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import '@astryxdesign/theme-neutral/theme.css';
+
+@layer product {
+  @font-face { font-family: Figtree; src: url('/fonts/figtree-regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: Figtree; src: url('/fonts/figtree-medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: Figtree; src: url('/fonts/figtree-semibold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Figtree; src: url('/fonts/figtree-bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+
+  :root { font-family: var(--font-family-body); color: var(--color-text-primary); background: var(--color-background-body); font-synthesis: none; }
+  * { box-sizing: border-box; }
+  html, body, #root { margin: 0; width: 100%; height: 100%; }
+  body { background: var(--color-background-body); }
+  button, input { font-family: inherit; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--color-info); outline-offset: 3px; }
+
+  /* Task row tokens — from docs/design/blueprint/task-row-sheet.html */
+  .td-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 12px;
+    border-radius: var(--radius-element); /* 10px */
+    background: var(--color-background-surface);
+    border: 1px solid var(--color-border);
+  }
+  .td-row__check { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+  .td-row__box { width: 20px; height: 20px; border-radius: var(--radius-inner); border: 1px solid var(--color-border-emphasized); display: grid; place-items: center; }
+  .td-row__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .td-row__meta { flex: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}

@@ -1,0 +1,10 @@
+import { chromium } from 'C:/Users/Dodot/.agents/skills/stageshow/node_modules/playwright-core/index.mjs';
+const [src, out, w='1800'] = process.argv.slice(2);
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const p = await b.newPage({ viewport: { width: +w, height: 1200 }, deviceScaleFactor: 1 });
+const errs=[]; p.on('console', m=>{ if(m.type()==='error') errs.push(m.text()) }); p.on('pageerror',e=>errs.push(String(e)));
+await p.goto('file:///' + src.replace(/\/g,'/'), { waitUntil: 'networkidle' });
+await p.waitForTimeout(600);
+await p.screenshot({ path: out, fullPage: true });
+console.log('ERRS=' + JSON.stringify(errs));
+await b.close();
