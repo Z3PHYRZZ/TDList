@@ -237,11 +237,30 @@ mod attachment_files {
         if ext.is_empty() { id.to_string() } else { format!("{id}.{ext}") }
     }
 
+    /// Only accept opaque single-segment ids (UUIDs from our own commands).
+    /// Rejects separators, `..`, absolute paths — no webview-controlled traversal.
+    pub fn safe_id(id: &str) -> std::io::Result<()> {
+        if id.is_empty() || id.len() > 64 || id.contains('/') || id.bytes().any(|b| b == 92u8)
+            || id.contains("..") || std::path::Path::new(id).is_absolute()
+            || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "unsafe id"));
+        }
+        Ok(())
+    }
+
     pub fn copy_into(base: &Path, task_id: &str, source: &Path, id: &str, name: &str) -> std::io::Result<(PathBuf, String, i64)> {
+        safe_id(task_id)?;
+        safe_id(id)?;
         let dir = base.join("attachments").join(task_id);
+        // Canonical containment: even after joining, stay under the app-data base.
         std::fs::create_dir_all(&dir)?;
+        let canon_base = std::fs::canonicalize(base)?;
+        let canon_dir = std::fs::canonicalize(&dir)?;
+        if !canon_dir.starts_with(&canon_base) {
+            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "path escapes app data"));
+        }
         let stored = stored_name(id, name);
-        let dest = dir.join(&stored);
+        let dest = canon_dir.join(&stored);
         std::fs::copy(source, &dest)?;
         let size = std::fs::metadata(&dest)?.len() as i64;
         let rel = format!("attachments/{task_id}/{stored}");
@@ -265,6 +284,15 @@ mod attachment_files {
             std::fs::remove_file(&dest).unwrap();
             assert!(!dest.exists());
             let _ = std::fs::remove_dir_all(&base);
+        }
+
+        #[test]
+        fn rejects_traversal_ids() {
+            assert!(safe_id("../etc").is_err());
+            assert!(safe_id("a/b").is_err());
+            assert!(safe_id("/etc/evil").is_err());
+            assert!(safe_id("a..b").is_err());
+            assert!(safe_id("550e8400-e29b-41d4-a716-446655440000").is_ok());
         }
 
         #[test]

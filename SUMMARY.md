@@ -80,3 +80,8 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 - Honest feasibility doc: Android Glance native widget possible; desktop OS widgets impossible from WebView (tray quick-view instead).
 - today_tasks.json snapshot bridge with atomic write, refreshed on task mutations (best-effort). Rust tests 6/6.
 - Gates: npm test 39/39, cargo test 6/6, typecheck PASS.
+
+## Phase 6 — Polish/a11y done (2026-11-17)
+- a11y 3/3, responsive 390/1180 no overflow, contrast 18.59:1 light / 17.22:1 dark, reduced-motion sweep.
+- Security: task_id traversal blocked (safe_id + canonical containment); Rust tests 7/7.
+- Gates: npm test 42/42, typecheck PASS, build PASS.
