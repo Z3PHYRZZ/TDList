@@ -96,3 +96,6 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 ## Phase 7a FINAL — Windows artifacts (2026-11-17, HEAD af924a9)
 - Rebuilt from HEAD: NSIS setup 4,165,356 B + portable tdlist.exe 16,993,280 B.
 - Both launch (title TDList). Hashes in artifacts/README.md.
+
+## Windows artifacts refreshed from HEAD a622fc8 (full motion build)
+- setup 4,163,481 B sha 91630105...; portable 16,993,792 B sha 4B3086B1...; both launch TDList.
