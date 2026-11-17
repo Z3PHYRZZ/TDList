@@ -8,10 +8,11 @@
 - **Portable .exe:** not emitted by Tauri's `nsis` target (installer only). A portable build needs a separate NSIS template config; deferred, not faked.
 
 ## Linux AppImage
-- Produced in CI (`.github/workflows/linux.yml`) on `ubuntu-latest`.
+- Workflow: `.github/workflows/linux.yml` on `ubuntu-latest` (all actions pinned to commit SHAs; fork PRs gated; read-only token).
 - Command: `npm run tauri build -- --target x86_64-unknown-linux-gnu`
-- Requires frontend deps (`npm ci`) + Linux system libs (webkit2gtk, gtk3, libsoup) on the runner.
-- AppImage lands in `src-tauri/target/release/bundle/appimage/`.
+- Requires frontend deps (`npm ci`) + Linux system libs (webkit2gtk-4.1, appindicator, rsvg) on the runner.
+- **Status:** workflow written + YAML validated locally; no AppImage artifact exists yet because the real run needs a push (not authorized). Run `git push`, then download the `TDList-AppImage` artifact from the Actions run.
+- AppImage lands in `src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/`.
 
 ## Android APK
 - See `docs/android-setup.md`. Built via `npm run tauri android init` + `npm run tauri android build -- --apk`.

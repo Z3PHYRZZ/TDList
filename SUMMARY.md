@@ -89,3 +89,6 @@ One codebase → three targets: Windows `.exe`, Linux `.AppImage`, Android `.apk
 ## Phase 7a — Windows exe done (2026-11-17)
 - NSIS installer TDList_0.1.0_x64-setup.exe (4.0M) built, /S install verified, installed exe launches.
 - Portable exe deferred (nsis target emits installer only).
+
+## Phase 7b — Linux AppImage CI done (2026-11-17)
+- Hardened workflow (SHA pins, fork gate, read-only token); YAML valid. No push → artifact awaits CI run.
