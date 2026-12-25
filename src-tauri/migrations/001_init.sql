@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS tasks (
   recurrence TEXT CHECK (recurrence IS NULL OR recurrence IN ('daily','weekly','monthly')),
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  remind_at INTEGER
 );
 
 CREATE INDEX IF NOT EXISTS idx_tasks_due_at ON tasks(due_at);

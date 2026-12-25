@@ -29,15 +29,11 @@ export function AnimatedTaskList({tasks, onToggle, onEdit, onDelete}: AnimatedTa
         {tasks.map((t, i) => (
           <motion.li
             key={t.id}
-            layout
             variants={rowVariants}
             initial="initial"
             animate={t.completed ? 'completed' : 'animate'}
             exit="exit"
-            transition={{
-              layout: {type: 'spring', stiffness: 420, damping: 36},
-              delay: Math.min(i * 0.035, 0.4), // cap total stagger under 500ms
-            }}
+            transition={{delay: Math.min(i * 0.025, 0.25)}}
           >
             <TaskRow task={t} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
           </motion.li>

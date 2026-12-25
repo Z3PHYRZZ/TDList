@@ -29,6 +29,9 @@
         }
       ]
     },
+    "fs:allow-appdata-read",
+    "fs:allow-appdata-write",
+    "notification:default",
     "shell:default",
     {
       "identifier": "shell:allow-open",

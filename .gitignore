@@ -26,3 +26,6 @@ npm-debug.log*
 .env.*
 !.env.example
 .worktrees/
+artifacts/*.apk
+artifacts/*.exe
+midscene_run/

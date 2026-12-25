@@ -1,10 +1,16 @@
+import {invoke} from '@tauri-apps/api/core';
 import {RepositoryError} from '../types';
 import type {
-  Attachment, CreateTaskInput, PomodoroState, Task, TaskRow, UpdateTaskInput,
+  Attachment, CreateTaskInput, Task, TaskRow, UpdateTaskInput,
 } from '../types';
+import {assertNotPastDay} from '../lib/dates';
 import type {Repository} from './repository';
 
-function mapTask(row: TaskRow): Task {
+export function isTauriRuntime(): boolean {
+  return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+export function mapTask(row: TaskRow): Task {
   let tags: string[] = [];
   try { tags = JSON.parse(row.tags_json ?? '[]'); } catch { tags = []; }
   return {
@@ -12,6 +18,7 @@ function mapTask(row: TaskRow): Task {
     title: row.title,
     notes: row.notes,
     due_at: row.due_at,
+    remind_at: row.remind_at ?? null,
     priority: row.priority as Task['priority'],
     tags,
     completed: row.completed === 1,
@@ -24,15 +31,10 @@ function mapTask(row: TaskRow): Task {
 }
 
 async function call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  if (!isTauriRuntime()) throw new Error('Tauri runtime unavailable');
   try {
-    const api = await import('@tauri-apps/api/core');
-    const invokeFn = api.invoke ?? (api as unknown as {default?: {invoke?: typeof api.invoke}}).default?.invoke;
-    if (typeof invokeFn !== 'function' || !(window as unknown as {__TAURI_INTERNALS__?: unknown}).__TAURI_INTERNALS__) {
-      throw new Error('Tauri runtime unavailable');
-    }
-    return args ? await invokeFn<T>(command, args) : await invokeFn<T>(command);
+    return args ? await invoke<T>(command, args) : await invoke<T>(command);
   } catch (error) {
-    // Typed error with the original message — callers see the real failure, never a silent empty result.
     const message = error instanceof Error ? error.message : String(error);
     const wrapped = new RepositoryError(command, message);
     wrapped.message = message;
@@ -46,6 +48,7 @@ export const taskRepo: Repository = {
     return rows.map(mapTask);
   },
   async createTask(input: CreateTaskInput) {
+    assertNotPastDay(input.due_at);
     const row = await call<TaskRow>('create_task', {
       title: input.title,
       notes: input.notes ?? '',
@@ -53,10 +56,12 @@ export const taskRepo: Repository = {
       priority: input.priority ?? 0,
       tags: input.tags ?? [],
       recurrence: input.recurrence ?? null,
+      remind_at: input.remind_at ?? null,
     });
     return mapTask(row);
   },
   async updateTask(id: string, patch: Omit<UpdateTaskInput, 'id'>) {
+    assertNotPastDay(patch.due_at);
     const row = await call<TaskRow | null>('update_task', {input: {...patch, id}});
     return row ? mapTask(row) : null;
   },
@@ -66,9 +71,17 @@ export const taskRepo: Repository = {
   async listAttachments(taskId: string) {
     return call<Attachment[]>('list_attachments', {task_id: taskId});
   },
-  async addAttachment(input) {
-    return call<Attachment>('add_attachment', {
-      task_id: input.task_id, mime: input.mime,
+  async listAllAttachments() {
+    return call<Attachment[]>('list_all_attachments');
+  },
+  async addAttachment(input: {task_id: string; mime: string | null; name?: string; path?: string; size?: number; id?: string}) {
+    return call<Attachment>('record_attachment', {
+      id: input.id ?? crypto.randomUUID(),
+      task_id: input.task_id,
+      name: input.name ?? 'file',
+      path: input.path ?? '',
+      mime: input.mime,
+      size: input.size ?? 0,
     });
   },
   async openAttachment(id: string) {
@@ -76,11 +89,5 @@ export const taskRepo: Repository = {
   },
   async removeAttachment(id: string) {
     await call<void>('remove_attachment', {id});
-  },
-  async getPomodoro(taskId: string) {
-    return call<PomodoroState | null>('get_pomodoro', {task_id: taskId});
-  },
-  async savePomodoro(taskId: string, phase: 'focus' | 'break', remainingMs: number) {
-    await call<void>('save_pomodoro', {task_id: taskId, phase, remaining_ms: remainingMs});
   },
 };

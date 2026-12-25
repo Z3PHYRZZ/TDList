@@ -9,15 +9,15 @@ export const exitEase = [0.3, 0, 1, 1] as const;
 export const enterEase = [0.05, 0.7, 0.1, 1] as const;
 
 export const rowVariants = {
-  initial: {opacity: 0, y: 8, scale: 0.98},
-  animate: {opacity: 1, y: 0, scale: 1, transition: {duration: 0.2, ease: enterEase}},
-  exit: {opacity: 0, x: -16, scale: 0.98, transition: {duration: 0.13, ease: exitEase}},
-  completed: {opacity: 0.6, transition: {duration: 0.2, ease: enterEase}},
+  initial: {opacity: 0, y: 8},
+  animate: {opacity: 1, y: 0, transition: {duration: 0.2, ease: enterEase}},
+  exit: {opacity: 0, transition: {duration: 0.12, ease: exitEase}},
+  completed: {opacity: 0.6, transition: {duration: 0.15, ease: enterEase}},
 } as const;
 
 export const listVariants = {
   initial: {},
-  animate: {transition: {staggerChildren: 0.035}}, // 20 rows ≈ 700ms cap; cap below.
+  animate: {transition: {staggerChildren: 0.025}},
 } as const;
 
 export const fadeVariants = {

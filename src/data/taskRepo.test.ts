@@ -9,6 +9,7 @@ const ROW = {
   id: 't1', title: 'Buy milk', notes: 'from the store', due_at: 1800000000000,
   priority: 2, tags_json: '["home"]', completed: 0, completed_at: null,
   recurrence: null, sort_order: 0, created_at: 1700000000000, updated_at: 1700000000000,
+  remind_at: null,
 };
 
 describe('taskRepo', () => {
@@ -25,6 +26,7 @@ describe('taskRepo', () => {
       id: 't1', title: 'Buy milk', notes: 'from the store', due_at: 1800000000000,
       priority: 2, tags: ['home'], completed: false, completed_at: null,
       recurrence: null, created_at: 1700000000000, updated_at: 1700000000000, sort_order: 0,
+      remind_at: null,
     }]);
   });
 
@@ -34,6 +36,15 @@ describe('taskRepo', () => {
     expect(mocked).toHaveBeenCalledWith('create_task', expect.objectContaining({
       title: 'Buy milk', notes: '', priority: 0,
     }));
+  });
+
+  it('blocks creating or moving tasks to previous days before invoking Rust', async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    await expect(taskRepo.createTask({title: 'Past', due_at: yesterday.getTime()})).rejects.toThrow(/previous days/i);
+    await expect(taskRepo.updateTask('t1', {due_at: yesterday.getTime()})).rejects.toThrow(/previous days/i);
+    expect(mocked).not.toHaveBeenCalledWith('create_task', expect.anything());
+    expect(mocked).not.toHaveBeenCalledWith('update_task', expect.anything());
   });
 
   it('deleteTask invokes delete_task with the id', async () => {

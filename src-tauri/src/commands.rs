@@ -3,7 +3,6 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use tauri::{Manager, State};
-use tauri_plugin_dialog::DialogExt;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
@@ -16,6 +15,7 @@ pub struct UpdateTaskInput {
     pub tags: Option<Vec<String>>,
     pub completed: Option<bool>,
     pub recurrence: Option<Option<String>>,
+    pub remind_at: Option<Option<i64>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -71,7 +71,7 @@ pub fn list_tasks(db: State<'_, Mutex<Db>>) -> Result<Vec<TaskDto>, String> {
 }
 
 #[tauri::command]
-pub fn create_task(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, title: String, notes: String, due_at: Option<i64>, priority: i32, tags: Vec<String>, recurrence: Option<String>) -> Result<TaskDto, String> {
+pub fn create_task(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, title: String, notes: String, due_at: Option<i64>, priority: i32, tags: Vec<String>, recurrence: Option<String>, remind_at: Option<i64>) -> Result<TaskDto, String> {
     let guard = db.lock().map_err(|e| e.to_string())?;
     let conn = guard.0.lock().map_err(|e| e.to_string())?;
     let now = now_ms();
@@ -79,8 +79,8 @@ pub fn create_task(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, title: Strin
     let tags_json = serde_json::to_string(&tags).map_err(|e| e.to_string())?;
     let order: i64 = conn.query_row("SELECT COALESCE(MAX(sort_order),0)+1 FROM tasks", [], |r| r.get(0)).unwrap_or(0);
     conn.execute(
-        &format!("INSERT INTO tasks ({TASK_COLUMNS}) VALUES (?1,?2,?3,?4,?5,?6,0,NULL,?7,?8,?9,?9)"),
-        params![id, title, notes, due_at, priority, tags_json, recurrence, order, now],
+        &format!("INSERT INTO tasks ({TASK_COLUMNS}) VALUES (?1,?2,?3,?4,?5,?6,0,NULL,?7,?8,?9,?9,?10)"),
+        params![id, title, notes, due_at, priority, tags_json, recurrence, order, now, remind_at],
     ).map_err(|e| e.to_string())?;
     refresh_widget_snapshot(&app, &conn);
     let mut stmt = conn.prepare(&format!("SELECT {TASK_COLUMNS} FROM tasks WHERE id=?1")).map_err(|e| e.to_string())?;
@@ -107,7 +107,13 @@ pub fn update_task(db: State<'_, Mutex<Db>>, input: UpdateTaskInput) -> Result<O
     if let Some(ref tags) = input.tags {
         bind("tags_json", serde_json::to_string(tags).map_err(|e| e.to_string())?.into());
     }
-    if let Some(c) = input.completed { bind("completed", (c as i32).into()); }
+    if let Some(c) = input.completed {
+        bind("completed", (c as i32).into());
+        bind("completed_at", if c { now.into() } else { rusqlite::types::Value::Null });
+    }
+    if let Some(v) = input.remind_at {
+        bind("remind_at", v.map(|x| x.into()).unwrap_or(rusqlite::types::Value::Null));
+    }
     if let Some(v) = input.recurrence {
         bind("recurrence", v.map(|x| x.into()).unwrap_or(rusqlite::types::Value::Null));
     }
@@ -145,31 +151,34 @@ pub fn list_attachments(db: State<'_, Mutex<Db>>, task_id: String) -> Result<Vec
 }
 
 #[tauri::command]
-pub async fn add_attachment(app: tauri::AppHandle, db: State<'_, Mutex<Db>>, task_id: String, mime: Option<String>) -> Result<Option<AttachmentDto>, String> {
-    // The webview never supplies a path: Rust owns the picker, so a compromised
-    // renderer cannot copy an arbitrary local file into app-data.
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    app.dialog().file().pick_file(move |picked| {
-        let _ = tx.send(picked);
-    });
-    let picked = rx.await.map_err(|e| e.to_string())?;
-    let source = match picked {
-        Some(p) => p.as_path().ok_or_else(|| "unresolvable path".to_string())?.to_path_buf(),
-        None => return Ok(None),
-    };
-    if !source.is_file() { return Err("selected path is not a file".into()); }
-    let name = source.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
-    let id = Uuid::new_v4().to_string();
+pub fn record_attachment(db: State<'_, Mutex<Db>>, id: String, task_id: String, name: String, path: String, mime: Option<String>, size: i64) -> Result<AttachmentDto, String> {
+    // File bytes are written to app-data by the webview via plugin-fs (handles Android content:// URIs).
+    // Here we only accept paths confined to that task's attachments folder.
+    attachment_files::safe_id(&task_id).map_err(|e| e.to_string())?;
+    attachment_files::safe_id(&id).map_err(|e| e.to_string())?;
+    let prefix = format!("attachments/{task_id}/");
+    if !path.starts_with(&prefix) || path.contains("..") || path.contains('\\') || size < 0 {
+        return Err("invalid attachment path".to_string());
+    }
     let now = now_ms();
-    let base = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    let (dest, rel, size) = self::attachment_files::copy_into(&base, &task_id, &source, &id, &name)
-        .map_err(|e| e.to_string())?;
-    let _ = dest;
     let guard = db.lock().map_err(|e| e.to_string())?;
     let conn = guard.0.lock().map_err(|e| e.to_string())?;
     conn.execute("INSERT INTO attachments (id,task_id,name,path,mime,size,created_at) VALUES (?1,?2,?3,?4,?5,?6,?7)",
-        params![id, task_id, name, rel, mime, size, now]).map_err(|e| e.to_string())?;
-    Ok(Some(AttachmentDto { id, task_id, name, path: rel, mime, size, created_at: now }))
+        params![id, task_id, name, path, mime, size, now]).map_err(|e| e.to_string())?;
+    Ok(AttachmentDto { id, task_id, name, path, mime, size, created_at: now })
+}
+
+#[tauri::command]
+pub fn list_all_attachments(db: State<'_, Mutex<Db>>) -> Result<Vec<AttachmentDto>, String> {
+    let guard = db.lock().map_err(|e| e.to_string())?;
+    let conn = guard.0.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn.prepare("SELECT id,task_id,name,path,mime,size,created_at FROM attachments ORDER BY created_at DESC")
+        .map_err(|e| e.to_string())?;
+    let rows = stmt.query_map([], |r| Ok(AttachmentDto {
+        id: r.get(0)?, task_id: r.get(1)?, name: r.get(2)?, path: r.get(3)?,
+        mime: r.get(4)?, size: r.get(5)?, created_at: r.get(6)?,
+    })).map_err(|e| e.to_string())?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -230,15 +239,8 @@ pub fn save_pomodoro(db: State<'_, Mutex<Db>>, task_id: String, phase: String, r
 
 /// Pure file operations for attachments, kept separate from Tauri state for testing.
 mod attachment_files {
-    use std::path::{Path, PathBuf};
-
-    pub fn stored_name(id: &str, name: &str) -> String {
-        let ext = Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or("");
-        if ext.is_empty() { id.to_string() } else { format!("{id}.{ext}") }
-    }
-
     /// Only accept opaque single-segment ids (UUIDs from our own commands).
-    /// Rejects separators, `..`, absolute paths — no webview-controlled traversal.
+    /// Rejects separators, `..`, absolute paths.
     pub fn safe_id(id: &str) -> std::io::Result<()> {
         if id.is_empty() || id.len() > 64 || id.contains('/') || id.bytes().any(|b| b == 92u8)
             || id.contains("..") || std::path::Path::new(id).is_absolute()
@@ -248,43 +250,9 @@ mod attachment_files {
         Ok(())
     }
 
-    pub fn copy_into(base: &Path, task_id: &str, source: &Path, id: &str, name: &str) -> std::io::Result<(PathBuf, String, i64)> {
-        safe_id(task_id)?;
-        safe_id(id)?;
-        let dir = base.join("attachments").join(task_id);
-        // Canonical containment: even after joining, stay under the app-data base.
-        std::fs::create_dir_all(&dir)?;
-        let canon_base = std::fs::canonicalize(base)?;
-        let canon_dir = std::fs::canonicalize(&dir)?;
-        if !canon_dir.starts_with(&canon_base) {
-            return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "path escapes app data"));
-        }
-        let stored = stored_name(id, name);
-        let dest = canon_dir.join(&stored);
-        std::fs::copy(source, &dest)?;
-        let size = std::fs::metadata(&dest)?.len() as i64;
-        let rel = format!("attachments/{task_id}/{stored}");
-        Ok((dest, rel, size))
-    }
-
     #[cfg(test)]
     mod tests {
         use super::*;
-
-        #[test]
-        fn copy_and_remove_round_trip() {
-            let base = std::env::temp_dir().join(format!("tdlist-att-test-{}", std::process::id()));
-            let src = base.join("source.txt");
-            std::fs::create_dir_all(&base).unwrap();
-            std::fs::write(&src, b"hello attachment").unwrap();
-            let (dest, rel, size) = copy_into(&base, "t1", &src, "a1", "note.txt").unwrap();
-            assert_eq!(rel, "attachments/t1/a1.txt");
-            assert_eq!(size, 16);
-            assert_eq!(std::fs::read(&dest).unwrap(), b"hello attachment");
-            std::fs::remove_file(&dest).unwrap();
-            assert!(!dest.exists());
-            let _ = std::fs::remove_dir_all(&base);
-        }
 
         #[test]
         fn rejects_traversal_ids() {
@@ -293,12 +261,6 @@ mod attachment_files {
             assert!(safe_id("/etc/evil").is_err());
             assert!(safe_id("a..b").is_err());
             assert!(safe_id("550e8400-e29b-41d4-a716-446655440000").is_ok());
-        }
-
-        #[test]
-        fn stored_name_keeps_extension() {
-            assert_eq!(stored_name("a1", "photo.PNG"), "a1.PNG");
-            assert_eq!(stored_name("a1", "noext"), "a1");
         }
     }
 }

@@ -1,11 +1,10 @@
-import {createContext, useContext, useState} from 'react';
+import {createContext, useContext, useEffect, useState} from 'react';
 import {Theme} from '@astryxdesign/core/theme';
 import {LayerProvider} from '@astryxdesign/core/Layer';
 import {neutralTheme} from '@astryxdesign/theme-neutral/built';
 import {AnimateUIProvider} from '@animate-ui/react/provider';
 import {ListView} from './pages/ListView';
-
-type ThemeMode = 'light' | 'dark';
+import {applySettingsToDom, loadSettings, saveSettings, type ThemeMode} from './lib/settings';
 
 interface ThemeContextValue {
   mode: ThemeMode;
@@ -14,7 +13,7 @@ interface ThemeContextValue {
 }
 
 export const ThemeContext = createContext<ThemeContextValue>({
-  mode: 'system' as ThemeMode,
+  mode: 'dark',
   setMode: () => {},
   toggle: () => {},
 });
@@ -22,12 +21,21 @@ export const ThemeContext = createContext<ThemeContextValue>({
 export const useThemeMode = () => useContext(ThemeContext);
 
 export default function App() {
-  const [mode, setMode] = useState<ThemeMode>('light');
+  const [mode, setModeState] = useState<ThemeMode>(() => loadSettings().theme);
+
+  useEffect(() => {
+    applySettingsToDom(loadSettings());
+  }, []);
+
+  const setMode = (next: ThemeMode) => {
+    saveSettings({theme: next});
+    setModeState(next);
+  };
 
   const value: ThemeContextValue = {
     mode,
     setMode,
-    toggle: () => setMode(m => (m === 'light' ? 'dark' : 'light')),
+    toggle: () => setMode(mode === 'dark' ? 'light' : 'dark'),
   };
 
   return (
@@ -35,7 +43,7 @@ export default function App() {
       <Theme theme={neutralTheme} mode={mode}>
         <LayerProvider>
           <AnimateUIProvider>
-            <div data-testid="app-root" style={{height: '100%'}} data-theme={mode}>
+            <div data-testid="app-root" style={{height: '100%'}}>
               <ListView />
             </div>
           </AnimateUIProvider>

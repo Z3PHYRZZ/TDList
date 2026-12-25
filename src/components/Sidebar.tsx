@@ -1,9 +1,5 @@
-import {AnimatePresence, motion} from 'motion/react';
-import {List, CalendarDays, Timer, Paperclip, Sun, Moon, Menu} from './icons';
-import {useReducedMotion} from '../motion/useReducedMotion';
-import {softSpring} from '../motion/variants';
-
-export type View = 'list' | 'calendar' | 'pomodoro' | 'attachments';
+import {List, CalendarDays, Timer, Paperclip, Settings} from './icons';
+import type {View} from '../types';
 
 const NAV: {id: View; label: string; icon: typeof List}[] = [
   {id: 'list', label: 'Tasks', icon: List},
@@ -12,58 +8,42 @@ const NAV: {id: View; label: string; icon: typeof List}[] = [
   {id: 'attachments', label: 'Files', icon: Paperclip},
 ];
 
-function NavItems({active, onChange, theme, onTheme}: {
+export function Sidebar({active, onChange, onSettings}: {
   active: View;
   onChange: (v: View) => void;
-  theme: 'light' | 'dark';
-  onTheme: () => void;
+  onSettings: () => void;
 }) {
-  return <>
-    {NAV.map(({id, label, icon: Icon}) => (
-      <button key={id} className="td-nav-item" data-active={active === id || undefined}
-        aria-current={active === id ? 'page' : undefined} onClick={() => onChange(id)}>
-        <Icon size={17} /> <span>{label}</span>
+  return (
+    <nav className="td-sidebar" aria-label="Main">
+      <div className="td-brand">TDList</div>
+      {NAV.map(({id, label, icon: Icon}) => (
+        <button key={id} type="button" className="td-nav-item" data-active={active === id || undefined}
+          aria-current={active === id ? 'page' : undefined} onClick={() => onChange(id)}>
+          <Icon size={17} /> <span>{label}</span>
+        </button>
+      ))}
+      <button type="button" className="td-nav-item td-nav-item--bottom" onClick={onSettings} aria-label="Settings">
+        <Settings size={17} /> <span>Settings</span>
       </button>
-    ))}
-    <button className="td-nav-item td-nav-item--bottom" onClick={onTheme}
-      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
-      {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />} <span>Theme</span>
-    </button>
-  </>;
+    </nav>
+  );
 }
 
-export function Sidebar({active, onChange, theme, onTheme, mobileOpen, onMobileToggle}: {
-  active: View;
-  onChange: (v: View) => void;
-  theme: 'light' | 'dark';
-  onTheme: () => void;
-  mobileOpen?: boolean;
-  onMobileToggle?: () => void;
-}) {
-  const reduced = useReducedMotion();
+const MOBILE_NAV = NAV.filter(item => item.id !== 'calendar');
 
-  return <>
-    {/* Desktop rail — animated width, active-item highlight slides */}
-    <motion.nav className="td-sidebar" aria-label="Main" layout={!reduced}
-      transition={{layout: softSpring}}>
-      <div className="td-brand">TDList</div>
-      <NavItems active={active} onChange={onChange} theme={theme} onTheme={onTheme} />
-      <button className="td-mobile-toggle" aria-label="Open menu" onClick={onMobileToggle}><Menu size={18} /></button>
-    </motion.nav>
-
-    {/* Mobile drawer — slides in from the left, scrim fades */}
-    <AnimatePresence>
-      {mobileOpen && <>
-        <motion.div className="td-drawer-scrim" key="scrim"
-          initial={reduced ? false : {opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}}
-          onClick={onMobileToggle} />
-        <motion.nav className="td-drawer" key="drawer" aria-label="Mobile menu"
-          initial={reduced ? false : {x: '-100%'}} animate={{x: 0}} exit={{x: '-100%'}}
-          transition={softSpring}>
-          <div className="td-brand">TDList</div>
-          <NavItems active={active} onChange={v => { onChange(v); onMobileToggle?.(); }} theme={theme} onTheme={onTheme} />
-        </motion.nav>
-      </>}
-    </AnimatePresence>
-  </>;
+export function MobileNav({active, onChange}: {active: View; onChange: (v: View) => void}) {
+  const activeId = active === 'calendar' ? 'list' : active;
+  return (
+    <nav className="td-mobile-nav" aria-label="Mobile">
+      {MOBILE_NAV.map(({id, label, icon: Icon}) => (
+        <button key={id} type="button" className="td-mobile-nav__item"
+          data-active={activeId === id || undefined}
+          aria-current={activeId === id ? 'page' : undefined}
+          onClick={() => onChange(id)}>
+          <Icon size={20} />
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+  );
 }

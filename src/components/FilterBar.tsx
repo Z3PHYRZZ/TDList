@@ -19,18 +19,23 @@ export function FilterBar({filters, onChange}: {
             onClick={() => onChange({status: s})}>{s[0].toUpperCase() + s.slice(1)}</button>
         ))}
       </div>
-      <label className="td-select"><SlidersHorizontal size={15} />
-        <select aria-label="Sort by" value={filters.sort} onChange={e => onChange({sort: e.target.value as SortMode})}>
-          <option value="created">Created</option><option value="due">Due date</option><option value="priority">Priority</option>
-        </select>
-      </label>
-      <label className="td-select">
-        <select aria-label="Filter priority" value={filters.priority ?? ''}
-          onChange={e => onChange({priority: e.target.value === '' ? null : Number(e.target.value) as Priority})}>
-          <option value="">Any priority</option><option value="0">None</option><option value="1">Low</option>
-          <option value="2">Med</option><option value="3">High</option>
-        </select>
-      </label>
+      <div className="td-filters__row">
+        <label className="td-select td-select--sort">
+          <span className="td-select__label">Sort</span>
+          <SlidersHorizontal size={15} />
+          <select aria-label="Sort by" value={filters.sort} onChange={e => onChange({sort: e.target.value as SortMode})}>
+            <option value="created">Created</option><option value="due">Due date</option><option value="priority">Priority</option>
+          </select>
+        </label>
+        <label className="td-select td-select--priority">
+          <span className="td-select__label">Priority</span>
+          <select aria-label="Filter priority" value={filters.priority ?? ''}
+            onChange={e => onChange({priority: e.target.value === '' ? null : Number(e.target.value) as Priority})}>
+            <option value="">Any priority</option><option value="0">None</option><option value="1">Low</option>
+            <option value="2">Med</option><option value="3">High</option>
+          </select>
+        </label>
+      </div>
     </div>
   );
 }

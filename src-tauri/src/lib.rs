@@ -19,6 +19,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_sql::Builder::default().add_migrations("sqlite:tdlist.db", MIGRATIONS()).build())
         .setup(|app| {
             db::init(app.handle())?;
@@ -30,7 +31,8 @@ pub fn run() {
             commands::update_task,
             commands::delete_task,
             commands::list_attachments,
-            commands::add_attachment,
+            commands::list_all_attachments,
+            commands::record_attachment,
             commands::remove_attachment,
             commands::get_pomodoro,
             commands::save_pomodoro,

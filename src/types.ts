@@ -1,3 +1,4 @@
+export type View = 'list' | 'calendar' | 'pomodoro' | 'attachments';
 export type Priority = 0 | 1 | 2 | 3;
 export type RecurrenceRule = 'daily' | 'weekly' | 'monthly' | null;
 
@@ -6,6 +7,7 @@ export interface Task {
   title: string;
   notes: string;
   due_at: number | null;
+  remind_at?: number | null;
   priority: Priority;
   tags: string[];
   completed: boolean;
@@ -20,6 +22,7 @@ export interface CreateTaskInput {
   title: string;
   notes?: string;
   due_at?: number | null;
+  remind_at?: number | null;
   priority?: Priority;
   tags?: string[];
   recurrence?: RecurrenceRule;
@@ -30,6 +33,7 @@ export interface UpdateTaskInput {
   title?: string;
   notes?: string;
   due_at?: number | null;
+  remind_at?: number | null;
   priority?: Priority;
   tags?: string[];
   completed?: boolean;
@@ -46,19 +50,13 @@ export interface Attachment {
   created_at: number;
 }
 
-export interface PomodoroState {
-  task_id: string;
-  phase: 'focus' | 'break';
-  remaining_ms: number;
-  updated_at: number;
-}
-
 /** Raw snake_case row as returned by the Rust commands. */
 export interface TaskRow {
   id: string;
   title: string;
   notes: string;
   due_at: number | null;
+  remind_at?: number | null;
   priority: number;
   tags_json: string;
   completed: number;
