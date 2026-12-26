@@ -401,7 +401,7 @@
   .td-cal__task[data-completed] { background: var(--td-completed-chip-bg) !important; color: var(--td-completed-chip-fg) !important; text-decoration: line-through; opacity: 1; }
   .td-cal__more { font-size: 10px; color: var(--color-text-secondary); font-weight: 600; }
 
-  .td-calendar-view { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
+  .td-calendar-view { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .8fr); align-items: start; gap: 16px; width: 100%; min-width: 0; }
   .td-day-panel { width: 100%; min-width: 0; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-ds-lg); background: var(--color-background-surface); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
   .td-day-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .td-day-panel__head h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
@@ -500,6 +500,7 @@
   .td-alert__open span, .td-alert__info span { font-size: 11px; color: var(--color-text-secondary); }
 
   @media (max-width: 720px) {
+    .td-calendar-view { display: flex; flex-direction: column; }
     .td-cal__day { min-height: 66px; padding: 3px 2px; gap: 2px; align-items: center; }
     .td-cal__num { align-self: center; padding: 0; min-height: 20px; font-size: 12px; }
     .td-cal__pills { align-items: center; gap: 3px; }

@@ -27,6 +27,14 @@ export default function App() {
     applySettingsToDom(loadSettings());
   }, []);
 
+  useEffect(() => {
+    const onSettings = (event: Event) => {
+      const next = (event as CustomEvent<{theme: ThemeMode}>).detail;
+      if (next?.theme) setModeState(next.theme);
+    };
+    window.addEventListener('tdlist:settings', onSettings);
+    return () => window.removeEventListener('tdlist:settings', onSettings);
+  }, []);
   const setMode = (next: ThemeMode) => {
     saveSettings({theme: next});
     setModeState(next);

@@ -33,4 +33,5 @@ export {
   Image,
   Film,
   Download,
+  Upload,
 } from '@keyline-icons/react';

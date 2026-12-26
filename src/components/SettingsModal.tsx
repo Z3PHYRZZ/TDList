@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Dialog} from '@animate-ui/react/primitives/radix-ui/dialog';
 import type {Task} from '../types';
 import {
@@ -6,17 +6,21 @@ import {
 } from '../lib/settings';
 import {ALARM_SOUNDS, NOTIFICATION_SOUNDS, playSound} from '../lib/sounds';
 import {ensureNotificationPermission, fireTaskReminder, notificationPermissionState} from '../lib/notifications';
-import {Bell, Moon, Sun, Volume, X} from './icons';
+import {Bell, Download, Moon, Sun, Upload, Volume, X} from './icons';
+import {exportBackup, importBackup} from '../lib/backup';
 
-export function SettingsModal({open, onOpenChange, theme, onThemeChange, testTask}: {
+export function SettingsModal({open, onOpenChange, theme, onThemeChange, testTask, onImported}: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   theme: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
   testTask?: Task;
+  onImported?: () => void;
 }) {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [permState, setPermState] = useState('checking');
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -117,6 +121,32 @@ export function SettingsModal({open, onOpenChange, theme, onThemeChange, testTas
                   <Bell size={14} /> Test task reminder
                 </button>
               </div>
+            </section>
+            <section className="td-settings__section" aria-label="Backup and transfer">
+              <h3>Backup and transfer</h3>
+              <p className="td-muted">Move tasks, settings, and attached files to another device with one backup file.</p>
+              <div className="td-settings__actions">
+                <button type="button" className="td-chip" onClick={() => {
+                  setBackupMsg(null);
+                  void exportBackup().then(() => setBackupMsg('Backup exported. Move the JSON file to your other device.'))
+                    .catch(error => setBackupMsg(error instanceof Error ? error.message : 'Export failed.'));
+                }}><Download size={14} /> Export backup</button>
+                <button type="button" className="td-chip" onClick={() => fileRef.current?.click()}>
+                  <Upload size={14} /> Import backup
+                </button>
+                <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (!file) return;
+                  setBackupMsg(null);
+                  void importBackup(file).then(result => {
+                    setBackupMsg(`Imported ${result.tasksAdded} tasks and ${result.attachmentsAdded} files. Settings restored.`);
+                    onImported?.();
+                  })
+                    .catch(error => setBackupMsg(error instanceof Error ? error.message : 'Import failed.'));
+                }} />
+              </div>
+              {backupMsg && <p className="td-muted" role="status">{backupMsg}</p>}
             </section>
           </div>
         </Dialog.Content>

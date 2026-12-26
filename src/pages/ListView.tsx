@@ -239,7 +239,10 @@ export function ListView() {
       </Dialog.Root>
 
       <SettingsModal open={showSettings} onOpenChange={setShowSettings} theme={theme}
-        onThemeChange={setTheme} testTask={tasks.find(t => !t.completed)} />
+        onThemeChange={setTheme} testTask={tasks.find(t => !t.completed)} onImported={() => {
+          void reload();
+          setRefreshToken(t => t + 1);
+        }} />
 
       <TaskCompletePrompt task={promptTask} onClose={() => setPromptTaskId(null)}
         onComplete={async id => {

@@ -22,7 +22,7 @@ function openBlobDb(): Promise<IDBDatabase> {
   });
 }
 
-async function putBrowserBlob(id: string, blob: Blob): Promise<void> {
+export async function putBrowserBlob(id: string, blob: Blob): Promise<void> {
   memoryBlobs.set(id, blob);
   try {
     const db = await openBlobDb();

@@ -25,6 +25,9 @@ export const localRepo: Repository = {
   },
   async createTask(input: CreateTaskInput) {
     assertNotPastDay(input.due_at);
+    return this.restoreTask(input);
+  },
+  async restoreTask(input: CreateTaskInput & {completed?: boolean}) {
     const tasks = readJson<Task[]>(TASKS_KEY, []);
     const now = Date.now();
     const task: Task = {
@@ -35,8 +38,8 @@ export const localRepo: Repository = {
       remind_at: input.remind_at ?? null,
       priority: input.priority ?? 0,
       tags: input.tags ?? [],
-      completed: false,
-      completed_at: null,
+      completed: input.completed ?? false,
+      completed_at: input.completed ? now : null,
       recurrence: input.recurrence ?? null,
       created_at: now,
       updated_at: now,

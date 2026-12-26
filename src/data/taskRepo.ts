@@ -49,6 +49,9 @@ export const taskRepo: Repository = {
   },
   async createTask(input: CreateTaskInput) {
     assertNotPastDay(input.due_at);
+    return this.restoreTask(input);
+  },
+  async restoreTask(input: CreateTaskInput & {completed?: boolean}) {
     const row = await call<TaskRow>('create_task', {
       title: input.title,
       notes: input.notes ?? '',
@@ -58,7 +61,12 @@ export const taskRepo: Repository = {
       recurrence: input.recurrence ?? null,
       remind_at: input.remind_at ?? null,
     });
-    return mapTask(row);
+    const task = mapTask(row);
+    if (input.completed) {
+      const done = await this.updateTask(task.id, {completed: true});
+      return done ?? task;
+    }
+    return task;
   },
   async updateTask(id: string, patch: Omit<UpdateTaskInput, 'id'>) {
     assertNotPastDay(patch.due_at);
